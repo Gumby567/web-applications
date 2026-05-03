@@ -1,21 +1,48 @@
 package com.example.demo.model;
 
-import java.util.Random;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Table;
 
+import java.time.OffsetDateTime;
+
+@Table("game")
 public class Game {
-    private final String id;
-    private final int secretNumber;
-    private int attempts;
 
-    public Game(String id) {
-        this.id = id;
-        this.secretNumber = new Random().nextInt(100) + 1; // 1 to 100
-        this.attempts = 0;
+    @Id
+    private Long id;
+
+    private String playerName;
+    private int secretNumber;
+    private int attempts;
+    private boolean won;
+    private OffsetDateTime createdAt;
+
+    public Game() {
     }
 
-    public String getId() { return id; }
-    public int getSecretNumber() { return secretNumber; }
-    public int getAttempts() { return attempts; }
+    public Game(String playerName, int secretNumber) {
+        this.playerName = playerName;
+        this.secretNumber = secretNumber;
+        this.attempts = 0;
+        this.won = false;
+        this.createdAt = OffsetDateTime.now();
+    }
 
-    public void incrementAttempts() { this.attempts++; }
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+
+    public String getPlayerName() { return playerName; }
+    public void setPlayerName(String playerName) { this.playerName = playerName; }
+
+    public int getSecretNumber() { return secretNumber; }
+    public void setSecretNumber(int secretNumber) { this.secretNumber = secretNumber; }
+
+    public int getAttempts() { return attempts; }
+    public void setAttempts(int attempts) { this.attempts = attempts; }
+
+    public boolean isWon() { return won; }
+    public void setWon(boolean won) { this.won = won; }
+
+    public OffsetDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(OffsetDateTime createdAt) { this.createdAt = createdAt; }
 }

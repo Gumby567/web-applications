@@ -1,48 +1,79 @@
 package com.example.demo.service;
 
 import com.example.demo.model.Game;
+import com.example.demo.repository.GameRepository;
 import org.springframework.stereotype.Service;
 
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.List;
+import java.util.Random;
 
 @Service
 public class GameService {
 
-    // Stores all active games in memory, keyed by game id
-    private final Map<String, Game> games = new ConcurrentHashMap<>();
+    private final GameRepository gameRepository;
+    private final Random random = new Random();
 
-    /**
-     * Creates a new game, stores it, and returns its unique id.
-     */
-    public String createGame() {
-        String gameId = UUID.randomUUID().toString();
-        games.put(gameId, new Game(gameId));
-        return gameId;
+    public GameService(GameRepository gameRepository) {
+        this.gameRepository = gameRepository;
     }
 
     /**
-     * Processes a guess for the given game.
-     * Returns a hint string or a congratulations message.
+     * Creates a new game for the given player.
+     * Picks a random secret number 1–100 and saves it to the database.
      */
-    public String guess(String gameId, int number) {
-        Game game = games.get(gameId);
+    public Game createGame(String playerName) {
+        int secretNumber = random.nextInt(100) + 1;
+        Game game = new Game(playerName, secretNumber);
+        return gameRepository.save(game);
+    }
 
-        if (game == null) {
-            return "Game not found. Please start a new game at /game";
+    /**
+     * Processes a guess for the given game id.
+     * Returns "TOO_LOW", "TOO_HIGH", or "CORRECT".
+     */
+    public String makeGuess(Long gameId, int guess) {
+        Game game = gameRepository.findById(gameId)
+                .orElseThrow(() -> new IllegalArgumentException("Game not found: " + gameId));
+
+        if (game.isWon()) {
+            return "GAME_ALREADY_WON";
         }
 
-        game.incrementAttempts();
+        game.setAttempts(game.getAttempts() + 1);
 
-        if (number < game.getSecretNumber()) {
-            return "Nr is bigger";
-        } else if (number > game.getSecretNumber()) {
-            return "Nr is smaller";
+        String result;
+        if (guess < game.getSecretNumber()) {
+            result = "TOO_LOW";
+        } else if (guess > game.getSecretNumber()) {
+            result = "TOO_HIGH";
         } else {
-            // Correct guess - remove the game from memory
-            games.remove(gameId);
-            return "Correct, it took you " + game.getAttempts() + " times";
+            game.setWon(true);
+            result = "CORRECT";
         }
+
+        gameRepository.save(game);
+        return result;
+    }
+
+    /**
+     * Returns all games stored in the database.
+     */
+    public List<Game> getAllGames() {
+        return (List<Game>) gameRepository.findAll();
+    }
+
+    /**
+     * Returns all games for a specific player.
+     */
+    public List<Game> getGamesByPlayer(String playerName) {
+        return gameRepository.findByPlayerName(playerName);
+    }
+
+    /**
+     * Returns a game by id.
+     */
+    public Game getGame(Long gameId) {
+        return gameRepository.findById(gameId)
+                .orElseThrow(() -> new IllegalArgumentException("Game not found: " + gameId));
     }
 }

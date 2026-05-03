@@ -1,46 +1,53 @@
 package com.example.demo.controller;
 
-import com.example.demo.dto.NameRequest;
-import com.example.demo.dto.NameResponse;
+import com.example.demo.model.Game;
 import com.example.demo.service.GameService;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
+@RequestMapping("/game")
 public class GameController {
 
     private final GameService gameService;
 
-    // Spring injects GameService automatically (Dependency Injection)
     public GameController(GameService gameService) {
         this.gameService = gameService;
     }
 
-    // ── Task 1: Name endpoint ─────────────────────────────────────────────────
-    // POST http://localhost:8080/name
-    // Body: { "firstName": "John", "lastName": "Smith" }
-    // Response: { "fullName": "John Smith" }
-
-    @PostMapping("/name")
-    public NameResponse buildFullName(@RequestBody NameRequest request) {
-        String fullName = request.getFirstName() + " " + request.getLastName();
-        return new NameResponse(fullName);
+    // POST /game/start?playerName=Alice  -> creates a new game
+    @PostMapping("/start")
+    public ResponseEntity<Game> startGame(@RequestParam String playerName) {
+        Game game = gameService.createGame(playerName);
+        return ResponseEntity.ok(game);
     }
 
-    // ── Task 2: Guessing Game ─────────────────────────────────────────────────
-
-    // GET http://localhost:8080/game
-    // Returns a unique game id so multiple games can run at the same time
-    @GetMapping("/game")
-    public String startGame() {
-        return gameService.createGame();
+    // POST /game/{id}/guess?number=42  -> make a guess
+    @PostMapping("/{id}/guess")
+    public ResponseEntity<String> makeGuess(@PathVariable Long id,
+                                            @RequestParam int number) {
+        String result = gameService.makeGuess(id, number);
+        return ResponseEntity.ok(result);
     }
 
-    // GET http://localhost:8080/game/{game_id}/guess/{number}
-    // Returns hint or congratulations
-    @GetMapping("/game/{gameId}/guess/{number}")
-    public String makeGuess(
-            @PathVariable String gameId,
-            @PathVariable int number) {
-        return gameService.guess(gameId, number);
+    // GET /game/{id}  -> get game state
+    @GetMapping("/{id}")
+    public ResponseEntity<Game> getGame(@PathVariable Long id) {
+        Game game = gameService.getGame(id);
+        return ResponseEntity.ok(game);
+    }
+
+    // GET /game  -> get all games
+    @GetMapping
+    public ResponseEntity<List<Game>> getAllGames() {
+        return ResponseEntity.ok(gameService.getAllGames());
+    }
+
+    // GET /game/player?name=Alice  -> get all games for a player
+    @GetMapping("/player")
+    public ResponseEntity<List<Game>> getGamesByPlayer(@RequestParam String name) {
+        return ResponseEntity.ok(gameService.getGamesByPlayer(name));
     }
 }
